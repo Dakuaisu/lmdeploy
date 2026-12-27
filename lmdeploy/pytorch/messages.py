@@ -1,5 +1,7 @@
 # Copyright (c) OpenMMLab. All rights reserved.
 import enum
+import math
+import numbers
 from collections import defaultdict
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
@@ -129,9 +131,11 @@ class SamplingParam:
             logger.warning('`temperature` has to be a strictly'
                            f' positive value, but is {temperature}')
             temperature = 1.0
-        if repetition_penalty <= 0:
+        if (isinstance(repetition_penalty, bool)
+                or not isinstance(repetition_penalty, numbers.Real)
+                or not (math.isfinite(repetition_penalty) and repetition_penalty > 0)):
             logger.warning('`repetition_penalty` has to be a strictly'
-                           f' positive value, but is {repetition_penalty}')
+                           f' positive finite value, but is {repetition_penalty}')
             repetition_penalty = 1.0
         if max_new_tokens < 0:
             logger.warning('`max_new_tokens` has to be a strictly'

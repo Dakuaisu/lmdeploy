@@ -1,4 +1,6 @@
 
+import math
+
 import pytest
 from pydantic import ValidationError
 
@@ -35,6 +37,43 @@ def test_zero_temperature_remains_greedy_with_top_k_disabled():
 def test_generation_config_rejects_top_k_below_minus_one(top_k):
     with pytest.raises(AssertionError, match='top_k'):
         GenerationConfig(top_k=top_k)
+
+
+@pytest.mark.parametrize('repetition_penalty', [
+    float('nan'),
+    float('inf'),
+    float('-inf'),
+    0.0,
+    -1.0,
+    True,
+    False,
+])
+def test_generation_config_rejects_invalid_repetition_penalty(repetition_penalty):
+    with pytest.raises(ValueError, match='repetition_penalty'):
+        GenerationConfig(repetition_penalty=repetition_penalty)
+
+
+@pytest.mark.parametrize('repetition_penalty', [0.5, 1.0, 1.2, 2])
+def test_generation_config_accepts_positive_finite_repetition_penalty(repetition_penalty):
+    config = GenerationConfig(repetition_penalty=repetition_penalty)
+    assert config.repetition_penalty == repetition_penalty
+    sampling = SamplingParam.from_gen_config(config)
+    assert sampling.repetition_penalty == repetition_penalty
+
+
+@pytest.mark.parametrize('repetition_penalty', [
+    float('nan'),
+    float('inf'),
+    float('-inf'),
+    0.0,
+    -1.0,
+])
+def test_sampling_param_sanitizes_mutated_invalid_repetition_penalty(repetition_penalty):
+    config = GenerationConfig()
+    config.repetition_penalty = repetition_penalty
+    sampling = SamplingParam.from_gen_config(config)
+    assert math.isfinite(sampling.repetition_penalty)
+    assert sampling.repetition_penalty == 1.0
 
 
 def test_input_logprobs_contract_and_sampling_conversion():
